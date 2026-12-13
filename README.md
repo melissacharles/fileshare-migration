@@ -105,7 +105,7 @@ The generated share (`sample-share/`) and run output (`output/`) aren't committe
 ## Limits
 
 - Built for small shares. Files go up one at a time; for a large migration I'd use Migration Manager (see [decision 0001](docs/decisions/0001-pnp-powershell-on-a-mac.md)).
-- Doesn't copy file share permissions or earlier versions. Modified By is the account that ran the migration.
+- Doesn't copy file share permissions or earlier versions. Modified By is the account that ran the migration, and Created is the upload time. Only Modified keeps the date from the share.
 - Doesn't delete. A file moved or deleted on the share stays in SharePoint, and validation reports it as Unexpected.
 - If a file added later would take a name already used by a migrated file, it's reported as Failed instead of overwriting, and needs a manual rename.
 - Tested on macOS with sample files under 11 KB, not with large files.

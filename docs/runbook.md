@@ -62,7 +62,7 @@ Signs in and reads each library, uploads nothing. Check the last lines:
 pwsh ./scripts/Invoke-Migration.ps1 -Department <Name>
 ```
 
-Small files take a second or two each. The log is in `output/migration-*.csv`.
+Each file is an upload plus a metadata update, so a department of a few hundred small files takes a few minutes. The log is in `output/migration-*.csv`.
 
 ## 6. Rerun until it's clean
 

@@ -19,4 +19,4 @@ The validation compares sizes for non-Office files only. For Office files it com
 - Reruns upload nothing when nothing changed. The 17:37 Finance run and the 18:12 full run confirmed it.
 - A file edited at the source gets a new last-modified date and is uploaded again (edge case test 2).
 - A file whose content changed but whose last-modified date was set back to the old value wouldn't be noticed. That's unlikely on a share, where people save files rather than set dates.
-- The check depends on SharePoint keeping the date the script sets. Twice it didn't: once because SharePoint was still processing a new file, and once a date moved after it was set. The script now retries and checks, and the [test log](../test-log.md) has the details.
+- The check depends on SharePoint keeping the date the script sets. During the Finance runs that went wrong twice: once SharePoint was still processing a new file and rejected the update, and once a date moved after it was set. The script now retries and checks, and the [test log](../test-log.md) has the details.

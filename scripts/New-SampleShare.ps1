@@ -7,7 +7,7 @@
     The Word, Excel, PDF and PNG files are small but valid, so they open in their apps.
 
     On purpose, the share also includes the problems a real share has:
-      - old files (last modified 8 to 12 years ago)
+      - old files (last modified 9 to 12 years ago)
       - two paths that are too long for SharePoint or for the OneDrive sync client
       - names with characters SharePoint blocks, leading or trailing spaces, and reserved names
       - Office temp files and system files

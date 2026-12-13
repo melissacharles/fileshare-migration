@@ -106,6 +106,8 @@ Runs for tests 2 to 4, after the share changes:
 **6. The collision code had never run (test 3).** The first dry run after adding the second Q3 file stopped with "Cannot find an overload for GetFileNameWithoutExtension". Inside a method call, PowerShell read the comma in a `-replace` as a second argument. The sample share had no name collisions before this, so that line had never run. Nothing was uploaded, because the plan is built before signing in.
 Change: wrapped the `-replace` in parentheses. I also checked four names that all become `Q3 close_ draft.xlsx`: they get `(2)`, `(3)` and `(4)` in order.
 
+The sample share on my Mac still has these changes. Running `New-SampleShare.ps1 -Force` rewrites the original files, including the long folder and the original CSV, but it doesn't remove `Q3 close? draft.xlsx` or the `Final IFC Drawings` folder.
+
 ### Known limits
 
 - **Collision numbers follow the sort order of the source paths.** If a file added later sorts before one already migrated with the plain name, the new file is planned for the plain name. The script won't overwrite a file that has a different Source Path, so it reports that file as Failed, and it needs a manual rename. Nothing is lost or overwritten.
