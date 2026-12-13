@@ -54,30 +54,8 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'common/Common.ps1')
 
 $cfg = Get-KitConfig $ConfigPath
-$share = [System.IO.DirectoryInfo]::new((Resolve-Path -LiteralPath $SharePath).ProviderPath)
 
-# ---------- read and check the mapping ----------
-
-$rows = @(Import-Csv -LiteralPath $MappingPath)
-$docTypes = ($cfg.columns | Where-Object internalName -eq 'fsmDocumentType').choices
-$problems = [System.Collections.Generic.List[string]]::new()
-$n = 1
-foreach ($r in $rows) {
-    $n++
-    $r.SourceFolder = $r.SourceFolder.Trim().Trim('/')
-    $r.TargetFolder = "$($r.TargetFolder)".Trim().Trim('/')
-    $site = $cfg.departments | Where-Object { $_.url -eq $r.TargetSite }
-    if (-not $r.SourceFolder) { $problems.Add("Line ${n}: SourceFolder is empty") }
-    if ($r.Include -notin 'Yes', 'No') { $problems.Add("Line ${n}: Include must be Yes or No") }
-    if (-not $site) { $problems.Add("Line ${n}: TargetSite $($r.TargetSite) isn't in sites.json"); continue }
-    $lib = $site.libraries | Where-Object title -eq $r.TargetLibrary
-    if (-not $lib) { $problems.Add("Line ${n}: library $($r.TargetLibrary) isn't on $($r.TargetSite) in sites.json") }
-    if ($r.Department -notin $cfg.departments.name) { $problems.Add("Line ${n}: Department $($r.Department) isn't in sites.json") }
-    if ($r.DocumentType -and $docTypes -notcontains $r.DocumentType) { $problems.Add("Line ${n}: Document Type $($r.DocumentType) isn't one of the choices") }
-    if ($r.RetainYears -and $r.RetainYears -notmatch '^\d+$') { $problems.Add("Line ${n}: RetainYears must be a whole number") }
-    $r | Add-Member -NotePropertyName LibraryUrl -NotePropertyValue $lib.url -Force
-}
-if ($problems.Count) { throw "Mapping file has problems:`n  $($problems -join "`n  ")" }
+$rows = Import-KitMapping -Path $MappingPath -Config $cfg
 if ($Department) {
     $unknown = @($Department | Where-Object { $_ -notin $cfg.departments.name })
     if ($unknown) { throw "Unknown department: $($unknown -join ', ')" }
@@ -100,7 +78,9 @@ function Set-FileMetadata($Plan, [string] $Library, $Connection) {
         try {
             $item = Get-PnPFile -Url $Plan.TargetPath -AsListItem -Connection $Connection
             Set-PnPListItem -List $Library -Identity $item.Id -Values $values -UpdateType UpdateOverwriteVersion -Connection $Connection | Out-Null
-            $check = Get-PnPFile -Url $Plan.TargetPath -AsListItem -Connection $Connection
+            # Read the date back with Get-PnPListItem, the same call the existing-file check uses.
+            # Get-PnPFile -AsListItem returns Modified without a time zone, which can't be compared reliably.
+            $check = Get-PnPListItem -List $Library -Id $item.Id -Fields Modified -Connection $Connection
             if (Test-SameModified $check['Modified'] $Plan.Modified) {
                 if ($attempt -gt 1) { $Plan.Detail.Add("metadata set on try $attempt") }
                 return
@@ -114,99 +94,9 @@ function Set-FileMetadata($Plan, [string] $Library, $Connection) {
     }
 }
 
-# SharePoint writes column values into Office files when it stores them, so their size in SharePoint
-# never matches the source. The script sets Modified to the source's last-modified date, so that's
-# what tells an unchanged file from a changed one.
-function Test-OfficeFile([string] $Name) {
-    [System.IO.Path]::GetExtension($Name).ToLowerInvariant() -in '.docx', '.docm', '.xlsx', '.xlsm', '.pptx', '.pptm'
-}
-function Test-SameModified($SharePointValue, [datetime] $Source) {
-    if (-not $SharePointValue) { return $false }
-    $sp = [datetime]$SharePointValue
-    if ($sp.Kind -eq [System.DateTimeKind]::Unspecified) { $sp = [datetime]::SpecifyKind($sp, [System.DateTimeKind]::Utc) }
-    [math]::Abs(($sp.ToUniversalTime() - $Source.ToUniversalTime()).TotalSeconds) -lt 2
-}
-
-function Find-MappingRow([string] $RelPath, [string] $Name) {
-    $rows |
-        Where-Object { $RelPath.StartsWith("$($_.SourceFolder)/", [System.StringComparison]::OrdinalIgnoreCase) -and (-not $_.FileNamePattern -or $Name -like $_.FileNamePattern) } |
-        Sort-Object @{ Expression = { $_.SourceFolder.Length }; Descending = $true }, @{ Expression = { [bool]$_.FileNamePattern }; Descending = $true } |
-        Select-Object -First 1
-}
-
 # ---------- plan every file ----------
 
-$opts = [System.IO.EnumerationOptions]::new()
-$opts.RecurseSubdirectories = $true
-$opts.AttributesToSkip = 0
-$opts.IgnoreInaccessible = $true
-
-$plan = [System.Collections.Generic.List[object]]::new()
-$taken = @{}
-foreach ($f in ($share.EnumerateFiles('*', $opts) | Sort-Object FullName)) {
-    $rel = [System.IO.Path]::GetRelativePath($share.FullName, $f.FullName).Replace('\', '/')
-    $row = Find-MappingRow $rel $f.Name
-    $dept = if ($row) { $row.Department } else { $rel.Split('/')[0] }
-    if ($Department -and $Department -notcontains $dept) { continue }
-
-    $p = [pscustomobject]@{
-        Department = $dept; SourcePath = $rel; FullName = $f.FullName; SizeBytes = $f.Length
-        Modified = $f.LastWriteTime; Site = $row.TargetSite; Library = $row.TargetLibrary
-        Folder = ''; FileName = ''; TargetPath = ''; DocumentType = $row.DocumentType
-        RetainUntil = $null; Action = ''; Detail = [System.Collections.Generic.List[string]]::new()
-    }
-    $plan.Add($p)
-
-    $skip = Get-SkipReason $f.Name
-    if ($skip) { $p.Action = 'Skipped'; $p.Detail.Add($skip); continue }
-    if (-not $row) { $p.Action = 'Skipped'; $p.Detail.Add('NotMapped'); continue }
-    if ($row.Include -eq 'No') { $p.Action = 'Skipped'; $p.Detail.Add('Excluded in mapping'); continue }
-
-    $below = $rel.Substring($row.SourceFolder.Length + 1).Split('/')
-    $folders = @()
-    if ($row.TargetFolder) { $folders += $row.TargetFolder.Split('/') }
-    for ($i = 0; $i -lt $below.Count - 1; $i++) {
-        $seg = $below[$i]
-        $fixed = Repair-SharePointName $seg -IsFolder
-        if ($fixed -ne $seg) { $p.Detail.Add("folder '$seg' renamed '$fixed'") }
-        $folders += $fixed
-    }
-    $name = Repair-SharePointName $f.Name
-    if ($name -ne $f.Name) { $p.Detail.Add("renamed from '$($f.Name)'") }
-
-    $p.Folder = (@($row.LibraryUrl) + $folders) -join '/'
-    $target = "$($row.TargetSite)/$($p.Folder)/$name"
-    $k = 2
-    while ($taken.ContainsKey($target.ToLowerInvariant())) {
-        $base = [System.IO.Path]::GetFileNameWithoutExtension($name -replace ' \(\d+\)(?=\.[^.]*$|$)', '')
-        $name = "$base ($k)$([System.IO.Path]::GetExtension($name))"
-        $target = "$($row.TargetSite)/$($p.Folder)/$name"
-        $k++
-    }
-    if ($k -gt 2) { $p.Detail.Add("name already used in the target, saved as '$name'") }
-    $taken[$target.ToLowerInvariant()] = $true
-    $p.FileName = $name
-    $p.TargetPath = $target
-
-    if ($target.Length -gt $MaxPathLength) {
-        $p.Action = 'Skipped'
-        $p.Detail.Add("PathTooLong ($($target.Length) characters, limit $MaxPathLength)")
-        continue
-    }
-
-    $ageYears = ($AsOf - $f.LastWriteTime).TotalDays / 365.25
-    if ($ageYears -gt $StaleYears) {
-        $p.RetainUntil = $AsOf.Date.AddYears($ReviewAfterYears)
-        $p.Detail.Add("stale, review date set")
-    } elseif ($row.RetainYears) {
-        $p.RetainUntil = $f.LastWriteTime.Date.AddYears([int]$row.RetainYears)
-        if ($p.RetainUntil -lt $AsOf.Date) {
-            $p.RetainUntil = $AsOf.Date.AddYears($ReviewAfterYears)
-            $p.Detail.Add('retention date already passed, review date set')
-        }
-    }
-    $p.Action = 'Upload'
-}
+$plan = Get-MigrationPlan -SharePath $SharePath -Rows $rows -Department $Department -StaleYears $StaleYears -ReviewAfterYears $ReviewAfterYears -MaxPathLength $MaxPathLength -AsOf $AsOf
 
 # ---------- upload ----------
 

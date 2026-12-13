@@ -43,3 +43,28 @@ Change: a file with no Source Path that's the same size, or is an Office file, j
 
 **4. One Modified date didn't stick (17:35).** `Audit/2014/Audit findings 2014.docx` was uploaded again although the source hadn't changed. Its Modified date in SharePoint no longer matched, most likely because SharePoint updated the file again after the script set the date.
 Change: after setting the metadata, the script reads the file back. If Modified isn't the source date, it waits and sets it again, up to 3 tries. The 17:37 run found all 167 files unchanged.
+
+## Migration: HR and Operations
+
+| Time | Run | Result |
+|---|---|---|
+| 17:50 | `-Department HR` (meant as a dry run, run without `-WhatIf`) | Failed 2, then stopped with Ctrl+C. 85 marked NotRun, Skipped 1 |
+| 17:55 | `-Department HR -WhatIf` | Exists 3, WhatIf Upload 84, Skipped 1 |
+| 18:00 | `-Department HR` | Exists 3, Uploaded 84, Skipped 1 |
+| 18:02 | `-Department Operations -WhatIf` | WhatIf Upload 119, Skipped 2 |
+| 18:07 | `-Department Operations` | Uploaded 119, Skipped 2 |
+
+Skipped in HR: `Thumbs.db`. Skipped in Operations: `desktop.ini`, and the Warehouse Expansion PDF, whose SharePoint path would be 402 characters. That file stays on the share until someone shortens its folder names.
+
+### What went wrong and what I changed
+
+**5. False "date didn't stick" failures (17:50).** The two files reported as failed had been uploaded with the right metadata and dates. The check that reads the date back used `Get-PnPFile -AsListItem`, which returns Modified with no time zone. The script treated it as UTC, so it looked 4 hours off. The listing used to find existing files (`Get-PnPListItem`) returns the date with its time zone, which is why the 17:55 dry run saw all three files as already there.
+Change: the read-back now uses `Get-PnPListItem` too. The 18:00 and 18:07 runs had no failures.
+
+## Validation
+
+| Time | Run | Result |
+|---|---|---|
+| 18:09 | `Test-Migration.ps1` | Pass. All 16 libraries: 373 files expected and found, nothing missing or unexpected, no size, date or metadata problems. 4 files skipped on purpose |
+
+The report is in [samples/validation-report.md](samples/validation-report.md). The Word and Excel files are 1.6 MB larger in SharePoint than on the share in total, from the column values SharePoint writes into them. Their sizes aren't compared for that reason.
