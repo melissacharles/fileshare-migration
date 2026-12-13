@@ -1,0 +1,14 @@
+{
+  "tenantUrl": "https://howdypower.sharepoint.com",
+  "adminUrl": "https://howdypower-admin.sharepoint.com",
+  "hub": {
+    "title": "Departments",
+    "url": "/sites/departments",
+    "type": "CommunicationSite"
+  },
+  "departments": [
+    { "name": "Finance", "title": "Finance", "url": "/sites/finance" },
+    { "name": "HR", "title": "HR", "url": "/sites/hr" },
+    { "name": "Operations", "title": "Operations", "url": "/sites/operations" }
+  ]
+}
