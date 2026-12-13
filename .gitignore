@@ -1,0 +1,9 @@
+# Generated sample share and run output
+sample-share/
+output/
+*.log
+
+# OS and editor
+.DS_Store
+Thumbs.db
+.vscode/
