@@ -64,3 +64,37 @@ function Connect-KitSite {
     )
     Connect-PnPOnline -Url $Url -ClientId $ClientId -Interactive -ReturnConnection -WarningAction SilentlyContinue
 }
+
+# ---------- SharePoint name rules ----------
+# Used by the migration script to decide what to skip and how to rename. Get-ShareInventory.ps1 flags the same things.
+
+$script:BlockedCharsPattern = '["*:<>?|\\]'
+$script:ReservedBasePattern = '^(CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9])$'
+
+# Returns why a file shouldn't be migrated, or nothing if it should.
+function Get-SkipReason {
+    param([Parameter(Mandatory)] [string] $Name)
+    if ($Name.StartsWith('~$')) { return 'TempFile' }
+    if (@('.DS_Store', 'Thumbs.db', 'desktop.ini') -contains $Name -or $Name.StartsWith('._')) { return 'SystemFile' }
+}
+
+# Returns a name SharePoint accepts. Blocked characters become an underscore, leading and trailing spaces
+# are trimmed, _vti_ becomes vti_, and a reserved name gets an underscore added (AUX.csv -> AUX_.csv).
+# A name that's already fine comes back unchanged.
+function Repair-SharePointName {
+    param(
+        [Parameter(Mandatory)] [string] $Name,
+        [switch] $IsFolder
+    )
+    $n = ($Name -replace $script:BlockedCharsPattern, '_').Trim()
+    $n = $n -replace '_vti_', 'vti_'
+    if ($n -eq '.lock') { return '_lock' }
+    if ($IsFolder) {
+        if ($n -match $script:ReservedBasePattern) { $n += '_' }
+        return $n
+    }
+    $ext = [System.IO.Path]::GetExtension($n)
+    $base = [System.IO.Path]::GetFileNameWithoutExtension($n).Trim()
+    if ($base -match $script:ReservedBasePattern) { $base += '_' }
+    "$base$ext"
+}

@@ -1,0 +1,45 @@
+# Test log
+
+All runs were against the howdypower trial tenant with the generated sample share, on December 13, 2026. Times are US Eastern. Each run's CSV log is in `output/`, which isn't committed.
+
+## Sample share and inventory
+
+| Run | Result |
+|---|---|
+| `New-SampleShare.ps1 -WhatIf` | 377 files planned, nothing written |
+| `New-SampleShare.ps1` | 377 files in 92 folders |
+| `Get-ShareInventory.ps1` | Fix 12, Skip 3, Review 34. Same paths and results as a test run on Linux. Word, Excel and PNG files were a few bytes different, because PowerShell versions compress them differently |
+
+## Target structure
+
+| Run | Result |
+|---|---|
+| `Set-TargetStructure.ps1 -WhatIf` | 31 planned changes, nothing created |
+| `Set-TargetStructure.ps1` | Created 39, Updated 47, nothing failed. 4 sites, hub registration and joins, hub navigation, 12 columns, 3 content types, 16 libraries |
+| `Set-TargetStructure.ps1` (rerun) | Exists 42, nothing changed |
+
+## Migration: Finance
+
+| Time | Run | Result |
+|---|---|---|
+| 17:08 | `-Department Finance -WhatIf` | WhatIf Upload 167, Skipped 1 (the `~$` temp file). Four files renamed |
+| 17:16 | `-Department Finance` | Uploaded 166, Skipped 1, Failed 1 |
+| 17:21 | `-Department Finance` | Exists 69, Updated 97, Failed 1, Skipped 1 |
+| 17:35 | `-Department Finance` | Exists 165, Updated 2, Skipped 1 |
+| 17:37 | `-Department Finance` | Exists 167, Skipped 1 |
+
+Checked in SharePoint after the 17:16 run: the files in `Audit/2014` show their original 2014 and 2015 modified dates, Department Finance, Document Type Record, and Retain Until 12/13/2027 (the review date for stale files).
+
+### What went wrong and what I changed
+
+**1. Save conflict right after upload (17:16).** `Monthly close Jun 2026.xlsx` uploaded, but setting its metadata failed with "The file ... has been modified by ...". SharePoint was still processing the new Office file when the script updated it.
+Change: the metadata update now retries up to 3 times when it gets that error.
+
+**2. Office files never match their source size (17:21).** On the rerun, all 97 Word and Excel files looked changed and were uploaded again, while every PDF, CSV and text file matched. SharePoint writes column values into an Office file's properties when it stores it, so the stored file is a different size from the source. The content is the same, but the 97 files are now at version 2.
+Change: a file now counts as already migrated when its Source Path matches and its Modified date in SharePoint matches the source's last-modified date (the script sets that date itself). Size is no longer used for that.
+
+**3. A half-done file was reported as a different file (17:21).** The rerun found `Monthly close Jun 2026.xlsx` with no Source Path and reported a conflict instead of finishing it.
+Change: a file with no Source Path that's the same size, or is an Office file, just gets its metadata set. That happened at 17:35.
+
+**4. One Modified date didn't stick (17:35).** `Audit/2014/Audit findings 2014.docx` was uploaded again although the source hadn't changed. Its Modified date in SharePoint no longer matched, most likely because SharePoint updated the file again after the script set the date.
+Change: after setting the metadata, the script reads the file back. If Modified isn't the source date, it waits and sets it again, up to 3 tries. The 17:37 run found all 167 files unchanged.
