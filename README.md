@@ -11,7 +11,7 @@ This is a work in progress. The table shows what's built so far.
 | Step | What it covers | Status |
 |---|---|---|
 | Setup | Repo layout, target site config | Done |
-| Sample share and inventory | `New-SampleShare.ps1`, `Get-ShareInventory.ps1` | Not started |
+| Sample share and inventory | `New-SampleShare.ps1`, `Get-ShareInventory.ps1` | Done |
 | Target structure | Hub site, department sites, site columns, content type, libraries | Not started |
 | Mapping and migration | Mapping CSV, `Invoke-Migration.ps1` | Not started |
 | Validation | `Test-Migration.ps1` and a validation report | Not started |
@@ -28,6 +28,18 @@ From [config/sites.json](config/sites.json):
 | Finance | `/sites/finance` | Team site without a Microsoft 365 group |
 | HR | `/sites/hr` | Team site without a Microsoft 365 group |
 | Operations | `/sites/operations` | Team site without a Microsoft 365 group |
+
+## Scripts
+
+| Script | What it does | Changes |
+|---|---|---|
+| [New-SampleShare.ps1](scripts/New-SampleShare.ps1) | Builds a sample Finance, HR and Operations share: about 380 small files (Word, Excel, PDF, PNG, CSV, text) with old files, long paths, blocked characters, reserved names, temp and system files, an empty file and duplicates. The same seed always gives the same folders, names and dates | Local folder only. Supports `-WhatIf`, logs every file to a CSV |
+| [Get-ShareInventory.ps1](scripts/Get-ShareInventory.ps1) | Scans a share and writes an inventory CSV, an issues CSV and a Markdown summary. Marks each item Fix, Skip, Review or OK | Read only |
+
+```
+./scripts/New-SampleShare.ps1
+./scripts/Get-ShareInventory.ps1
+```
 
 ## Requirements
 
