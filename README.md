@@ -15,7 +15,7 @@ This is a work in progress. The table shows what's built so far.
 | Target structure | Hub site, department sites, site columns, content type, libraries | Done |
 | Mapping and migration | Mapping CSV, `Invoke-Migration.ps1` | Done |
 | Validation | `Test-Migration.ps1` and a validation report | Done |
-| Edge case tests | Blocked names, long paths, rerun safety | Not started |
+| Edge case tests | Blocked names, long paths, rerun safety | Done |
 | Docs | Migration framework, runbook, permissions model, decision records | Not started |
 
 ## Target sites
@@ -70,7 +70,7 @@ The team sites also keep their default Documents library, which the migration do
 
 The mapping file is explained in [docs/mapping-guide.md](docs/mapping-guide.md).
 
-All three departments are migrated: 373 files, with 4 skipped on purpose (a temp file, two system files and one path that's too long). The latest validation report is in [docs/samples/validation-report.md](docs/samples/validation-report.md). What each run did, and what I changed along the way, is in [docs/test-log.md](docs/test-log.md).
+All three departments are migrated: 373 files at first, with 4 skipped on purpose (a temp file, two system files and one path that's too long). After the edge case tests, which fixed that path at the source and added a file, SharePoint has 375 files and 3 skipped. The latest validation report is in [docs/samples/validation-report.md](docs/samples/validation-report.md). What each run did, and what I changed along the way, is in [docs/test-log.md](docs/test-log.md).
 
 ## Requirements
 

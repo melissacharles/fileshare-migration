@@ -194,7 +194,8 @@ function Get-MigrationPlan {
         $target = "$($row.TargetSite)/$($p.Folder)/$name"
         $k = 2
         while ($taken.ContainsKey($target.ToLowerInvariant())) {
-            $base = [System.IO.Path]::GetFileNameWithoutExtension($name -replace ' \(\d+\)(?=\.[^.]*$|$)', '')
+            # Parentheses around -replace, or PowerShell reads its comma as a second method argument
+            $base = [System.IO.Path]::GetFileNameWithoutExtension(($name -replace ' \(\d+\)(?=\.[^.]*$|$)', ''))
             $name = "$base ($k)$([System.IO.Path]::GetExtension($name))"
             $target = "$($row.TargetSite)/$($p.Folder)/$name"
             $k++

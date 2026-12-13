@@ -68,3 +68,35 @@ Change: the read-back now uses `Get-PnPListItem` too. The 18:00 and 18:07 runs h
 | 18:09 | `Test-Migration.ps1` | Pass. All 16 libraries: 373 files expected and found, nothing missing or unexpected, no size, date or metadata problems. 4 files skipped on purpose |
 
 The report is in [samples/validation-report.md](samples/validation-report.md). The Word and Excel files are 1.6 MB larger in SharePoint than on the share in total, from the column values SharePoint writes into them. Their sizes aren't compared for that reason.
+
+## Edge case tests
+
+After the three departments were migrated and validated, I tested the cases most likely to go wrong in a real migration: reruns, changes at the source, name collisions, a long path fixed at the source, and a bad mapping file.
+
+| # | Test | What I did | Result |
+|---|---|---|---|
+| 1 | Full rerun | `Invoke-Migration.ps1` for all departments, nothing changed (18:12) | Pass. Exists 373, Skipped 4. Nothing uploaded |
+| 2 | Changed at the source | Added a line to `Operations/Inventory/Stock levels/Stock levels week 1.csv` | Pass. That file was uploaded again ("changed at the source"). Nothing else was touched |
+| 3 | Rename collision | Copied `Q3 close: draft.xlsx` to `Q3 close? draft.xlsx`. Both become `Q3 close_ draft.xlsx` in SharePoint | Pass after a fix (see below). The new file was saved as `Q3 close_ draft (2).xlsx` and the existing file was left alone |
+| 4 | Long path fixed at the source | Renamed the folder `Final Issued for Construction Drawings and Specifications Including All Addenda` to `Final IFC Drawings` | Pass. The inventory no longer flags the path as too long, only as long for the sync client. The Mezzanine PDF migrated |
+| 5 | Bad mapping file | A copy of the mapping with a library that doesn't exist, a Document Type that isn't a choice, `Include` set to Maybe and `RetainYears` set to seven. Run locally | Pass. The script listed all four problems with their line numbers and stopped before signing in. No log written, nothing changed |
+| 6 | Validation after the changes | `Test-Migration.ps1` (18:16) | Pass. 375 files expected and found, 3 skipped on purpose |
+
+Runs for tests 2 to 4, after the share changes:
+
+| Time | Run | Result |
+|---|---|---|
+| 18:14 | `Get-ShareInventory.ps1` | 378 files. Fix 12, Skip 3, Review 35 |
+| 18:15 | `Invoke-Migration.ps1 -WhatIf` | Exists 372, WhatIf Update 1, WhatIf Upload 2, Skipped 3 |
+| 18:15 | `Invoke-Migration.ps1` | Exists 372, Updated 1, Uploaded 2, Skipped 3 |
+| 18:16 | `Test-Migration.ps1` | Pass |
+
+### What went wrong and what I changed
+
+**6. The collision code had never run (test 3).** The first dry run after adding the second Q3 file stopped with "Cannot find an overload for GetFileNameWithoutExtension". Inside a method call, PowerShell read the comma in a `-replace` as a second argument. The sample share had no name collisions before this, so that line had never run. Nothing was uploaded, because the plan is built before signing in.
+Change: wrapped the `-replace` in parentheses. I also checked four names that all become `Q3 close_ draft.xlsx`: they get `(2)`, `(3)` and `(4)` in order.
+
+### Known limits
+
+- **Collision numbers follow the sort order of the source paths.** If a file added later sorts before one already migrated with the plain name, the new file is planned for the plain name. The script won't overwrite a file that has a different Source Path, so it reports that file as Failed, and it needs a manual rename. Nothing is lost or overwritten.
+- **A file deleted or moved on the share isn't removed from SharePoint.** After a source folder is renamed, the old copy stays where it was, and the validation reports it as Unexpected. In test 4 that didn't come up, because the file had never migrated under its long path.
