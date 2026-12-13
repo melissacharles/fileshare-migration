@@ -12,7 +12,7 @@ This is a work in progress. The table shows what's built so far.
 |---|---|---|
 | Setup | Repo layout, target site config | Done |
 | Sample share and inventory | `New-SampleShare.ps1`, `Get-ShareInventory.ps1` | Done |
-| Target structure | Hub site, department sites, site columns, content type, libraries | Not started |
+| Target structure | Hub site, department sites, site columns, content type, libraries | Done |
 | Mapping and migration | Mapping CSV, `Invoke-Migration.ps1` | Not started |
 | Validation | `Test-Migration.ps1` and a validation report | Not started |
 | Edge case tests | Blocked names, long paths, rerun safety | Not started |
@@ -29,16 +29,38 @@ From [config/sites.json](config/sites.json):
 | HR | `/sites/hr` | Team site without a Microsoft 365 group |
 | Operations | `/sites/operations` | Team site without a Microsoft 365 group |
 
+Each department site has these site columns, in a "Migration" group, and a **Department Document** content type (based on Document) that uses them:
+
+| Column | Type | Notes |
+|---|---|---|
+| Department | Choice | Finance, HR, Operations. New departments in the config are added as choices on the next run |
+| Document Type | Choice | Agreement, Budget, Checklist, Forecast, Invoice, Job Description, Log, Photo, Plan, Policy, Procedure, Record, Report, Template, Training Material, Other |
+| Retain Until | Date | A date to review or delete by. It's only a column and doesn't enforce retention |
+| Source Path | Multiple lines of text | Where the file came from on the share. Not shown in views |
+
+Libraries, one for each second-level folder on the share:
+
+| Site | Libraries |
+|---|---|
+| Finance | Budgets, Invoices, Reports, Vendors, Audit |
+| HR | Policies, Onboarding, Training, Recruiting, Templates, Archive |
+| Operations | Procedures, Facilities, Inventory, Projects, Safety |
+
+The team sites also keep their default Documents library, which the migration doesn't use.
+
 ## Scripts
 
 | Script | What it does | Changes |
 |---|---|---|
 | [New-SampleShare.ps1](scripts/New-SampleShare.ps1) | Builds a sample Finance, HR and Operations share: about 380 small files (Word, Excel, PDF, PNG, CSV, text) with old files, long paths, blocked characters, reserved names, temp and system files, an empty file and duplicates. The same seed always gives the same folders, names and dates | Local folder only. Supports `-WhatIf`, logs every file to a CSV |
 | [Get-ShareInventory.ps1](scripts/Get-ShareInventory.ps1) | Scans a share and writes an inventory CSV, an issues CSV and a Markdown summary. Marks each item Fix, Skip, Review or OK | Read only |
+| [Set-TargetStructure.ps1](scripts/Set-TargetStructure.ps1) | Builds the target from `config/sites.json`: hub site, department sites joined to it, hub navigation, site columns, the Department Document content type, and libraries that use it | Tenant. Only creates what's missing, supports `-WhatIf` and `-Department`, logs every step to a CSV |
 
 ```
 ./scripts/New-SampleShare.ps1
 ./scripts/Get-ShareInventory.ps1
+./scripts/Set-TargetStructure.ps1 -WhatIf
+./scripts/Set-TargetStructure.ps1
 ```
 
 ## Requirements

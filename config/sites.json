@@ -1,14 +1,88 @@
 {
   "tenantUrl": "https://howdypower.sharepoint.com",
   "adminUrl": "https://howdypower-admin.sharepoint.com",
+  "clientId": "8e76632e-b1d2-4d6f-995c-69a1cfadb5bd",
+  "owner": "mel@howdypower.onmicrosoft.com",
+  "timeZone": "UTCMINUS0500_EASTERN_TIME_US_AND_CANADA",
   "hub": {
     "title": "Departments",
     "url": "/sites/departments",
     "type": "CommunicationSite"
   },
+  "columnGroup": "Migration",
+  "columns": [
+    {
+      "id": "0f3b797d-008b-44f6-bb7f-586c261dbe09",
+      "internalName": "fsmDepartment",
+      "displayName": "Department",
+      "type": "Choice",
+      "choices": ["Finance", "HR", "Operations"]
+    },
+    {
+      "id": "e1ec91ef-05fe-441b-b79e-d9911f97cac4",
+      "internalName": "fsmDocumentType",
+      "displayName": "Document Type",
+      "type": "Choice",
+      "choices": [
+        "Agreement", "Budget", "Checklist", "Forecast", "Invoice", "Job Description", "Log", "Photo",
+        "Plan", "Policy", "Procedure", "Record", "Report", "Template", "Training Material", "Other"
+      ]
+    },
+    {
+      "id": "0be60152-3973-47a9-bdd6-ffb943f09942",
+      "internalName": "fsmRetainUntil",
+      "displayName": "Retain Until",
+      "type": "DateOnly"
+    },
+    {
+      "id": "5628d7dd-7b3b-41db-a80a-4f4aa1b130f6",
+      "internalName": "fsmSourcePath",
+      "displayName": "Source Path",
+      "type": "Note"
+    }
+  ],
+  "contentType": {
+    "id": "0x0101001B3DA25F7ECA4B9BA4783AF77C68938E",
+    "name": "Department Document",
+    "description": "A document migrated from a department file share"
+  },
   "departments": [
-    { "name": "Finance", "title": "Finance", "url": "/sites/finance" },
-    { "name": "HR", "title": "HR", "url": "/sites/hr" },
-    { "name": "Operations", "title": "Operations", "url": "/sites/operations" }
+    {
+      "name": "Finance",
+      "title": "Finance",
+      "url": "/sites/finance",
+      "libraries": [
+        { "title": "Budgets", "url": "Budgets" },
+        { "title": "Invoices", "url": "Invoices" },
+        { "title": "Reports", "url": "Reports" },
+        { "title": "Vendors", "url": "Vendors" },
+        { "title": "Audit", "url": "Audit" }
+      ]
+    },
+    {
+      "name": "HR",
+      "title": "HR",
+      "url": "/sites/hr",
+      "libraries": [
+        { "title": "Policies", "url": "Policies" },
+        { "title": "Onboarding", "url": "Onboarding" },
+        { "title": "Training", "url": "Training" },
+        { "title": "Recruiting", "url": "Recruiting" },
+        { "title": "Templates", "url": "Templates" },
+        { "title": "Archive", "url": "Archive" }
+      ]
+    },
+    {
+      "name": "Operations",
+      "title": "Operations",
+      "url": "/sites/operations",
+      "libraries": [
+        { "title": "Procedures", "url": "Procedures" },
+        { "title": "Facilities", "url": "Facilities" },
+        { "title": "Inventory", "url": "Inventory" },
+        { "title": "Projects", "url": "Projects" },
+        { "title": "Safety", "url": "Safety" }
+      ]
+    }
   ]
 }
