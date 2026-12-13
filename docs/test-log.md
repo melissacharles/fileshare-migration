@@ -18,6 +18,8 @@ All runs were against the howdypower trial tenant with the generated sample shar
 | `Set-TargetStructure.ps1` | Created 39, Updated 47, nothing failed. 4 sites, hub registration and joins, hub navigation, 12 columns, 3 content types, 16 libraries |
 | `Set-TargetStructure.ps1` (rerun) | Exists 42, nothing changed |
 
+![First run of Set-TargetStructure.ps1](images/terminal-structure-run-1.png)
+
 ## Migration: Finance
 
 | Time | Run | Result |
@@ -29,6 +31,8 @@ All runs were against the howdypower trial tenant with the generated sample shar
 | 17:37 | `-Department Finance` | Exists 167, Skipped 1 |
 
 Checked in SharePoint after the 17:16 run: the files in `Audit/2014` show their original 2014 and 2015 modified dates, Department Finance, Document Type Record, and Retain Until 12/13/2027 (the review date for stale files).
+
+![Finance Audit library after the migration](images/library-metadata.png)
 
 ### What went wrong and what I changed
 
@@ -67,6 +71,8 @@ Change: the read-back now uses `Get-PnPListItem` too. The 18:00 and 18:07 runs h
 |---|---|---|
 | 18:09 | `Test-Migration.ps1` | Pass. All 16 libraries: 373 files expected and found, nothing missing or unexpected, no size, date or metadata problems. 4 files skipped on purpose |
 
+![Validation run](images/terminal-validation-pass.png)
+
 The report is in [samples/validation-report.md](samples/validation-report.md). The Word and Excel files are 1.6 MB larger in SharePoint than on the share in total, from the column values SharePoint writes into them. Their sizes aren't compared for that reason.
 
 ## Edge case tests
@@ -90,6 +96,10 @@ Runs for tests 2 to 4, after the share changes:
 | 18:15 | `Invoke-Migration.ps1 -WhatIf` | Exists 372, WhatIf Update 1, WhatIf Upload 2, Skipped 3 |
 | 18:15 | `Invoke-Migration.ps1` | Exists 372, Updated 1, Uploaded 2, Skipped 3 |
 | 18:16 | `Test-Migration.ps1` | Pass |
+
+![Migration run after the share changes](images/terminal-edge-case-migration.png)
+
+![Validation after the share changes](images/terminal-edge-case-validation.png)
 
 ### What went wrong and what I changed
 
